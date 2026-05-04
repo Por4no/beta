@@ -1,0 +1,873 @@
+FUNCTION BAPI_MATERIAL_SAVEDATA.
+*"----------------------------------------------------------------------
+*"*"Lokale Schnittstelle:
+*"  IMPORTING
+*"     VALUE(HEADDATA) LIKE  BAPIMATHEAD STRUCTURE  BAPIMATHEAD
+*"     VALUE(CLIENTDATA) LIKE  BAPI_MARA STRUCTURE  BAPI_MARA OPTIONAL
+*"     VALUE(CLIENTDATAX) LIKE  BAPI_MARAX STRUCTURE  BAPI_MARAX
+*"       OPTIONAL
+*"     VALUE(PLANTDATA) LIKE  BAPI_MARC STRUCTURE  BAPI_MARC OPTIONAL
+*"     VALUE(PLANTDATAX) LIKE  BAPI_MARCX STRUCTURE  BAPI_MARCX
+*"       OPTIONAL
+*"     VALUE(FORECASTPARAMETERS) LIKE  BAPI_MPOP STRUCTURE  BAPI_MPOP
+*"       OPTIONAL
+*"     VALUE(FORECASTPARAMETERSX) LIKE  BAPI_MPOPX STRUCTURE
+*"        BAPI_MPOPX OPTIONAL
+*"     VALUE(PLANNINGDATA) LIKE  BAPI_MPGD STRUCTURE  BAPI_MPGD
+*"       OPTIONAL
+*"     VALUE(PLANNINGDATAX) LIKE  BAPI_MPGDX STRUCTURE  BAPI_MPGDX
+*"       OPTIONAL
+*"     VALUE(STORAGELOCATIONDATA) LIKE  BAPI_MARD STRUCTURE  BAPI_MARD
+*"       OPTIONAL
+*"     VALUE(STORAGELOCATIONDATAX) LIKE  BAPI_MARDX STRUCTURE
+*"        BAPI_MARDX OPTIONAL
+*"     VALUE(VALUATIONDATA) LIKE  BAPI_MBEW STRUCTURE  BAPI_MBEW
+*"       OPTIONAL
+*"     VALUE(VALUATIONDATAX) LIKE  BAPI_MBEWX STRUCTURE  BAPI_MBEWX
+*"       OPTIONAL
+*"     VALUE(WAREHOUSENUMBERDATA) LIKE  BAPI_MLGN STRUCTURE  BAPI_MLGN
+*"       OPTIONAL
+*"     VALUE(WAREHOUSENUMBERDATAX) LIKE  BAPI_MLGNX STRUCTURE
+*"        BAPI_MLGNX OPTIONAL
+*"     VALUE(SALESDATA) LIKE  BAPI_MVKE STRUCTURE  BAPI_MVKE OPTIONAL
+*"     VALUE(SALESDATAX) LIKE  BAPI_MVKEX STRUCTURE  BAPI_MVKEX
+*"       OPTIONAL
+*"     VALUE(STORAGETYPEDATA) LIKE  BAPI_MLGT STRUCTURE  BAPI_MLGT
+*"       OPTIONAL
+*"     VALUE(STORAGETYPEDATAX) LIKE  BAPI_MLGTX STRUCTURE  BAPI_MLGTX
+*"       OPTIONAL
+*"     VALUE(FLAG_ONLINE) LIKE  BAPIE1GLOBAL_DATA-TESTRUN DEFAULT SPACE
+*"     VALUE(FLAG_CAD_CALL) LIKE  BAPIE1GLOBAL_DATA-TESTRUN DEFAULT
+*"       SPACE
+*"     VALUE(NO_DEQUEUE) LIKE  BAPIE1GLOBAL_DATA-TESTRUN DEFAULT SPACE
+*"     VALUE(NO_ROLLBACK_WORK) LIKE  BAPIE1GLOBAL_DATA-TESTRUN DEFAULT
+*"       SPACE
+*"  EXPORTING
+*"     VALUE(RETURN) LIKE  BAPIRET2 STRUCTURE  BAPIRET2
+*"  TABLES
+*"      MATERIALDESCRIPTION STRUCTURE  BAPI_MAKT OPTIONAL
+*"      UNITSOFMEASURE STRUCTURE  BAPI_MARM OPTIONAL
+*"      UNITSOFMEASUREX STRUCTURE  BAPI_MARMX OPTIONAL
+*"      INTERNATIONALARTNOS STRUCTURE  BAPI_MEAN OPTIONAL
+*"      MATERIALLONGTEXT STRUCTURE  BAPI_MLTX OPTIONAL
+*"      TAXCLASSIFICATIONS STRUCTURE  BAPI_MLAN OPTIONAL
+*"      RETURNMESSAGES STRUCTURE  BAPI_MATRETURN2 OPTIONAL
+*"      PRTDATA STRUCTURE  BAPI_MFHM OPTIONAL
+*"      PRTDATAX STRUCTURE  BAPI_MFHMX OPTIONAL
+*"      EXTENSIONIN STRUCTURE  BAPIPAREX OPTIONAL
+*"      EXTENSIONINX STRUCTURE  BAPIPAREXX OPTIONAL
+*"----------------------------------------------------------------------
+ENHANCEMENT-POINT BAPI_MATERIAL_SAVEDATA_03 SPOTS ES_SAPL1001UEB STATIC.
+*$*$-Start: BAPI_MATERIAL_SAVEDATA_03-----------------------------------------------------------$*$*
+ENHANCEMENT 1  MGV_LAMA_BAPI_MATERIAL_SAVE000.    "active version
+data: headdata_guid type MATNR_IGUID.
+ENDENHANCEMENT.
+*$*$-End:   BAPI_MATERIAL_SAVEDATA_03-----------------------------------------------------------$*$*
+
+ENHANCEMENT-POINT BAPI_MATERIAL_SAVEDATA_04 SPOTS ES_SAPL1001UEB.
+*$*$-Start: BAPI_MATERIAL_SAVEDATA_04-----------------------------------------------------------$*$*
+ENHANCEMENT 2  MGV_LAMA_BAPI_MATERIAL_SAVE000.    "active version
+clear bapi_error.
+
+if not headdata-material_external is initial.
+
+  headdata_guid = HEADDATA-MATERIAL_GUID.
+
+  CALL FUNCTION 'MATNR_NUMBER_CREATE'
+    EXPORTING
+      matnr_ext                   = HEADDATA-MATERIAL_EXTERNAL
+      matnr_vers                  = HEADDATA-MATERIAL_VERSION
+      MATNR_GUID                  = HEADDATA_GUID
+      SAVE_TO_DB                  = ' '
+      SAVE_ON_COMMIT              = ' '
+    IMPORTING
+      MATNR_INT                   = HEADDATA-MATERIAL
+   EXCEPTIONS
+     MATNR_ALREADY_EXISTS        = 1
+     MATNR_ALREADY_CREATED       = 2
+     INTERNAL_ERROR              = 3
+     VERSION_WITHOUT_HEAD        = 4
+     WRONG_MATNR_TYPE            = 5
+     WRONG_MATNR_HEAD            = 6
+     GUID_MISMATCH               = 7
+     CUSTOMIZING_MISMATCH        = 8
+     EMPTY_MATERIAL_NUMBER       = 9
+     OTHERS                      = 10.
+
+  IF sy-subrc <> 0 and sy-subrc <> 1 and sy-subrc <> 2  and
+     not sy-subrc = 9.
+    BAPI_ERROR = 'X'.
+  ENDIF.
+  clear sy-subrc.
+
+ENDIF.
+ENDENHANCEMENT.
+*$*$-End:   BAPI_MATERIAL_SAVEDATA_04-----------------------------------------------------------$*$*
+
+ENHANCEMENT-POINT BAPI_MATERIAL_SAVEDATA_G6 SPOTS ES_SAPL1001UEB.
+*$*$-Start: BAPI_MATERIAL_SAVEDATA_G6-----------------------------------------------------------$*$*
+ENHANCEMENT 1  MGV_GENERATED_BAPI_MATERIAL005.    "active version
+*{BAPI Begin} generation http://intranet.sap.com/materialversion
+*Do not change coding between begin and end comments. ANI 20050331
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = CLIENTDATA-PL_REF_MAT_EXTERNAL
+  MATNR_VERS = CLIENTDATA-PL_REF_MAT_VERSION
+  MATNR_GUID = CLIENTDATA-PL_REF_MAT_GUID
+CHANGING
+  MATNR_INT  = CLIENTDATA-PL_REF_MAT
+  .
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = CLIENTDATA-INV_MAT_NO_EXTERNAL
+  MATNR_VERS = CLIENTDATA-INV_MAT_NO_VERSION
+  MATNR_GUID = CLIENTDATA-INV_MAT_NO_GUID
+CHANGING
+  MATNR_INT  = CLIENTDATA-INV_MAT_NO
+  .
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = CLIENTDATA-HAZ_MAT_NO_EXTERNAL
+  MATNR_VERS = CLIENTDATA-HAZ_MAT_NO_VERSION
+  MATNR_GUID = CLIENTDATA-HAZ_MAT_NO_GUID
+CHANGING
+  MATNR_INT  = CLIENTDATA-HAZ_MAT_NO
+  .
+IF NOT ( CLIENTDATAX-PL_REF_MAT_EXTERNAL IS INITIAL AND
+         CLIENTDATAX-PL_REF_MAT_VERSION IS INITIAL AND
+         CLIENTDATAX-PL_REF_MAT_GUID IS INITIAL ).
+  CLIENTDATAX-PL_REF_MAT = 'X'.
+ENDIF.
+IF NOT ( CLIENTDATAX-INV_MAT_NO_EXTERNAL IS INITIAL AND
+         CLIENTDATAX-INV_MAT_NO_VERSION IS INITIAL AND
+         CLIENTDATAX-INV_MAT_NO_GUID IS INITIAL ).
+  CLIENTDATAX-INV_MAT_NO = 'X'.
+ENDIF.
+IF NOT ( CLIENTDATAX-HAZ_MAT_NO_EXTERNAL IS INITIAL AND
+         CLIENTDATAX-HAZ_MAT_NO_VERSION IS INITIAL AND
+         CLIENTDATAX-HAZ_MAT_NO_GUID IS INITIAL ).
+  CLIENTDATAX-HAZ_MAT_NO = 'X'.
+ENDIF.
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = HEADDATA-MATERIAL_EXTERNAL
+  MATNR_VERS = HEADDATA-MATERIAL_VERSION
+  MATNR_GUID = HEADDATA-MATERIAL_GUID
+CHANGING
+  MATNR_INT  = HEADDATA-MATERIAL
+  .
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = PLANNINGDATA-PLNG_MATL_EXTERNAL
+  MATNR_VERS = PLANNINGDATA-PLNG_MATL_VERSION
+  MATNR_GUID = PLANNINGDATA-PLNG_MATL_GUID
+CHANGING
+  MATNR_INT  = PLANNINGDATA-PLNG_MATL
+  .
+IF NOT ( PLANNINGDATAX-PLNG_MATL_EXTERNAL IS INITIAL AND
+         PLANNINGDATAX-PLNG_MATL_VERSION IS INITIAL AND
+         PLANNINGDATAX-PLNG_MATL_GUID IS INITIAL ).
+  PLANNINGDATAX-PLNG_MATL = 'X'.
+ENDIF.
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = PLANTDATA-REFMATCONS_EXTERNAL
+  MATNR_VERS = PLANTDATA-REFMATCONS_VERSION
+  MATNR_GUID = PLANTDATA-REFMATCONS_GUID
+CHANGING
+  MATNR_INT  = PLANTDATA-REFMATCONS
+  .
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = PLANTDATA-ORIGINAL_BATCH_REF_MATERIAL_E
+  MATNR_VERS = PLANTDATA-ORIGINAL_BATCH_REF_MATERIAL_V
+  MATNR_GUID = PLANTDATA-ORIGINAL_BATCH_REF_MATERIAL_G
+CHANGING
+  MATNR_INT  = PLANTDATA-ORIGINAL_BATCH_REF_MATERIAL
+  .
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = PLANTDATA-FOLLOW_UP_EXTERNAL
+  MATNR_VERS = PLANTDATA-FOLLOW_UP_VERSION
+  MATNR_GUID = PLANTDATA-FOLLOW_UP_GUID
+CHANGING
+  MATNR_INT  = PLANTDATA-FOLLOW_UP
+  .
+IF NOT ( PLANTDATAX-REFMATCONS_EXTERNAL IS INITIAL AND
+         PLANTDATAX-REFMATCONS_VERSION IS INITIAL AND
+         PLANTDATAX-REFMATCONS_GUID IS INITIAL ).
+  PLANTDATAX-REFMATCONS = 'X'.
+ENDIF.
+IF NOT ( PLANTDATAX-ORIGINAL_BATCH_REF_MATERIAL_E IS INITIAL AND
+         PLANTDATAX-ORIGINAL_BATCH_REF_MATERIAL_V IS INITIAL AND
+         PLANTDATAX-ORIGINAL_BATCH_REF_MATERIAL_G IS INITIAL ).
+  PLANTDATAX-ORIGINAL_BATCH_REF_MATERIAL = 'X'.
+ENDIF.
+IF NOT ( PLANTDATAX-FOLLOW_UP_EXTERNAL IS INITIAL AND
+         PLANTDATAX-FOLLOW_UP_VERSION IS INITIAL AND
+         PLANTDATAX-FOLLOW_UP_GUID IS INITIAL ).
+  PLANTDATAX-FOLLOW_UP = 'X'.
+ENDIF.
+CALL FUNCTION 'MATNR_BAPI_CONV_FROM_EXTERNAL'
+EXPORTING
+  MATNR_EXT  = SALESDATA-PR_REF_MAT_EXTERNAL
+  MATNR_VERS = SALESDATA-PR_REF_MAT_VERSION
+  MATNR_GUID = SALESDATA-PR_REF_MAT_GUID
+CHANGING
+  MATNR_INT  = SALESDATA-PR_REF_MAT
+  .
+IF NOT ( SALESDATAX-PR_REF_MAT_EXTERNAL IS INITIAL AND
+         SALESDATAX-PR_REF_MAT_VERSION IS INITIAL AND
+         SALESDATAX-PR_REF_MAT_GUID IS INITIAL ).
+  SALESDATAX-PR_REF_MAT = 'X'.
+ENDIF.
+*{BAPI End} generation
+ENDENHANCEMENT.
+*$*$-End:   BAPI_MATERIAL_SAVEDATA_G6-----------------------------------------------------------$*$*
+
+DATA: LS_ISC_MLTX_UEBERGEBEN TYPE ISC_MLTX_UEBERGEBEN. "IS2ERP
+DATA: LS_ISC_EXT_UEBERGEBEN  TYPE ISC_MLTX_UEBERGEBEN. "IS2ERP
+
+
+  DATA:  H_PSTAT LIKE MARA-PSTAT.
+
+  REFRESH: TMARA_UEB,    TMAKT_UEB,    TMARM_UEB,    TMEAN_UEB,
+           TMARC_UEB,    TMARD_UEB,    TMPOP_UEB,    TMPGD_UEB,
+           TSTEU_UEB,    TSTMM_UEB,    TMBEW_UEB,    TMVKE_UEB,
+           TMLGN_UEB,    TMLGT_UEB,    TMFHM_UEB,    TMLTX_UEB,
+           TMFIELDRES,   TMERRDAT,     H_TMERRDAT.
+
+ENHANCEMENT-SECTION     BAPI_MATERIAL_SAVEDATA_25 SPOTS ES_SAPL1001UEB.
+  TRANSLATE HEADDATA-MATERIAL TO UPPER CASE.   "#EC TRANSLANG
+ CLEAR BAPI_ERROR.
+
+  IF HEADDATA-MATERIAL = SPACE.
+    CLEAR TMERRDAT.
+    SY-MSGID = MESSAGE_ID_M3.
+    SY-MSGTY = MESSAGE_ERROR.
+    SY-MSGNO = '262'.
+    BAPI_ERROR = 'X'.
+  ENDIF.
+
+  PERFORM PSTAT_FUELLEN USING    HEADDATA
+                        CHANGING H_PSTAT.
+
+  PERFORM MARA_UEBERGEBEN USING HEADDATA-MATERIAL
+                                HEADDATA-IND_SECTOR
+                                HEADDATA-MATL_TYPE
+                                CLIENTDATA
+                                CLIENTDATAX
+                                H_PSTAT.
+
+  PERFORM MAKT_UEBERGEBEN TABLES MATERIALDESCRIPTION
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MARC_UEBERGEBEN USING HEADDATA-MATERIAL
+                                PLANTDATA
+                                PLANTDATAX.
+
+  PERFORM MPOP_UEBERGEBEN USING HEADDATA-MATERIAL
+                                FORECASTPARAMETERS
+                                FORECASTPARAMETERSX.
+
+  PERFORM MPGD_UEBERGEBEN USING HEADDATA-MATERIAL
+                                PLANNINGDATA
+                                PLANNINGDATAX.
+
+  PERFORM MARD_UEBERGEBEN USING HEADDATA-MATERIAL
+                                STORAGELOCATIONDATA
+                                STORAGELOCATIONDATAX.
+
+  PERFORM MARM_UEBERGEBEN TABLES UNITSOFMEASURE
+                                 UNITSOFMEASUREX
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MEAN_UEBERGEBEN TABLES INTERNATIONALARTNOS
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MLAN_UEBERGEBEN TABLES TAXCLASSIFICATIONS
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MBEW_UEBERGEBEN USING HEADDATA-MATERIAL
+                                VALUATIONDATA
+                                VALUATIONDATAX.
+
+  PERFORM MLGN_UEBERGEBEN USING HEADDATA-MATERIAL
+                                WAREHOUSENUMBERDATA
+                                WAREHOUSENUMBERDATAX.
+
+  PERFORM MLGT_UEBERGEBEN USING HEADDATA-MATERIAL
+                                STORAGETYPEDATA
+                                STORAGETYPEDATAX.
+
+  PERFORM MVKE_UEBERGEBEN USING HEADDATA-MATERIAL
+                                SALESDATA
+                                SALESDATAX.
+
+  PERFORM MLTX_UEBERGEBEN TABLES MATERIALLONGTEXT
+                          USING  HEADDATA-MATERIAL
+                                 LS_ISC_MLTX_UEBERGEBEN.  "IS2ERP
+
+  PERFORM MFHM_UEBERGEBEN TABLES PRTDATA
+                                 PRTDATAX
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM EXTENSIONIN_UEBERGEBEN TABLES EXTENSIONIN
+                                        EXTENSIONINX
+                                 USING  HEADDATA-MATERIAL
+                                        LS_ISC_EXT_UEBERGEBEN "IS2ERP
+                                        HEADDATA-IND_SECTOR
+                                        HEADDATA-MATL_TYPE
+                                        H_PSTAT.
+
+  IF BAPI_ERROR IS INITIAL.
+
+* note 602267
+    IF NOT FLAG_CAD_CALL IS INITIAL.
+      CALL_MODE2 = CALL_MODE2_CAD.
+    ELSE.
+      CLEAR CALL_MODE2.
+    ENDIF.
+
+    CALL FUNCTION 'MATERIAL_MAINTAIN_DARK'
+       EXPORTING
+          FLAG_MUSS_PRUEFEN         = 'X'
+          SPERRMODUS                = 'E'
+          MAX_ERRORS                =  0
+          P_KZ_NO_WARN              = 'N'
+          KZ_PRF                    =  HEADDATA-INP_FLD_CHECK
+          KZ_VERW                   = 'X'
+          KZ_AEND                   = 'X'
+          KZ_DISPO                  = 'X'
+*         KZ_TEST                   = ' '
+*         NO_DATABASE_UPDATE        = ' '
+          CALL_MODE                 =  CALL_MODE_BAPI
+          CALL_MODE2                = CALL_MODE2
+*         USER                      = SY-UNAME
+*         SUPPRESS_ARRAY_READ       = ' '
+          FLG_MASS                  = FLAG_ONLINE
+          IV_CHANGE_DOC_TCODE       = '(BAPI)'             "note 1050255
+*    IMPORTING
+*         MATNR_LAST                =
+*         NUMBER_ERRORS_TRANSACTION =
+     TABLES
+          AMARA_UEB                 =  TMARA_UEB
+          AMAKT_UEB                 =  TMAKT_UEB
+          AMARC_UEB                 =  TMARC_UEB
+          AMARD_UEB                 =  TMARD_UEB
+          AMFHM_UEB                 =  TMFHM_UEB
+          AMARM_UEB                 =  TMARM_UEB
+          AMEA1_UEB                 =  TMEAN_UEB
+          AMBEW_UEB                 =  TMBEW_UEB
+          ASTEU_UEB                 =  TSTEU_UEB
+          ASTMM_UEB                 =  TSTMM_UEB
+          AMLGN_UEB                 =  TMLGN_UEB
+          AMLGT_UEB                 =  TMLGT_UEB
+          AMPGD_UEB                 =  TMPGD_UEB
+          AMPOP_UEB                 =  TMPOP_UEB
+*         AMVEG_UEB                 =
+*         AMVEU_UEB                 =
+          AMVKE_UEB                 =  TMVKE_UEB
+          ALTX1_UEB                 =  TMLTX_UEB
+*         AMPRW_UEB                 =
+          AMFIELDRES                =  TMFIELDRES
+          AMERRDAT                  =  TMERRDAT
+     EXCEPTIONS
+          KSTATUS_EMPTY             =  1
+          TKSTATUS_EMPTY            =  2
+          T130M_ERROR               =  3
+          INTERNAL_ERROR            =  4
+          TOO_MANY_ERRORS           =  5
+          UPDATE_ERROR              =  6
+          ERROR_MESSAGE             =  8
+          OTHERS                    =  7.
+  ELSE.
+    CLEAR SY-SUBRC.
+  ENDIF.
+END-ENHANCEMENT-SECTION.
+*$*$-Start: BAPI_MATERIAL_SAVEDATA_25-----------------------------------------------------------$*$*
+ENHANCEMENT 2  /CWM/SAPL1001MASSUEB.    "active version
+LOG-POINT ID /cwm/enh SUBKEY to_upper( sy-tcode && '\/CWM/SAPL1001MASSUEB\BAPI_MATERIAL_SAVEDATA_25\' && sy-cprog ) FIELDS /cwm/cl_enh_layer=>get_field( ).
+  TRANSLATE HEADDATA-MATERIAL TO UPPER CASE.   "#EC TRANSLANG
+ CLEAR BAPI_ERROR.
+
+  IF HEADDATA-MATERIAL = SPACE.
+    CLEAR TMERRDAT.
+    SY-MSGID = MESSAGE_ID_M3.
+    SY-MSGTY = MESSAGE_ERROR.
+    SY-MSGNO = '262'.
+    BAPI_ERROR = 'X'.
+  ENDIF.
+
+  PERFORM PSTAT_FUELLEN USING    HEADDATA
+                        CHANGING H_PSTAT.
+
+  PERFORM MARA_UEBERGEBEN USING HEADDATA-MATERIAL
+                                HEADDATA-IND_SECTOR
+                                HEADDATA-MATL_TYPE
+                                CLIENTDATA
+                                CLIENTDATAX
+                                H_PSTAT.
+
+* set CWM specific MARA data
+  PERFORM /cwm/mara_uebergeben USING headdata-material
+                                     headdata-ind_sector
+                                     headdata-matl_type
+                                     clientdatacwm
+                                     clientdatacwmx
+                                     h_pstat.
+
+  PERFORM MAKT_UEBERGEBEN TABLES MATERIALDESCRIPTION
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MARC_UEBERGEBEN USING HEADDATA-MATERIAL
+                                PLANTDATA
+                                PLANTDATAX.
+
+  PERFORM MPOP_UEBERGEBEN USING HEADDATA-MATERIAL
+                                FORECASTPARAMETERS
+                                FORECASTPARAMETERSX.
+
+  PERFORM MPGD_UEBERGEBEN USING HEADDATA-MATERIAL
+                                PLANNINGDATA
+                                PLANNINGDATAX.
+
+  PERFORM MARD_UEBERGEBEN USING HEADDATA-MATERIAL
+                                STORAGELOCATIONDATA
+                                STORAGELOCATIONDATAX.
+
+  PERFORM MARM_UEBERGEBEN TABLES UNITSOFMEASURE
+                                 UNITSOFMEASUREX
+                          USING  HEADDATA-MATERIAL.
+
+* set CWM specific MARM data
+  PERFORM /cwm/marm_uebergeben TABLES unitsofmeasure
+                                      unitsofmeasurecwm
+                                      unitsofmeasurecwmx
+                               USING  headdata-material.
+
+  PERFORM MEAN_UEBERGEBEN TABLES INTERNATIONALARTNOS
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MLAN_UEBERGEBEN TABLES TAXCLASSIFICATIONS
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MBEW_UEBERGEBEN USING HEADDATA-MATERIAL
+                                VALUATIONDATA
+                                VALUATIONDATAX.
+
+* set CWM specific MBEW data
+  PERFORM /cwm/mbew_uebergeben USING headdata-material
+                                     valuationdatacwm
+                                     valuationdatacwmx.
+
+  PERFORM MLGN_UEBERGEBEN USING HEADDATA-MATERIAL
+                                WAREHOUSENUMBERDATA
+                                WAREHOUSENUMBERDATAX.
+
+  PERFORM MLGT_UEBERGEBEN USING HEADDATA-MATERIAL
+                                STORAGETYPEDATA
+                                STORAGETYPEDATAX.
+
+  PERFORM MVKE_UEBERGEBEN USING HEADDATA-MATERIAL
+                                SALESDATA
+                                SALESDATAX.
+
+  PERFORM MLTX_UEBERGEBEN TABLES MATERIALLONGTEXT
+                          USING  HEADDATA-MATERIAL
+                                 LS_ISC_MLTX_UEBERGEBEN.  "IS2ERP
+
+  PERFORM MFHM_UEBERGEBEN TABLES PRTDATA
+                                 PRTDATAX
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM EXTENSIONIN_UEBERGEBEN TABLES EXTENSIONIN
+                                        EXTENSIONINX
+                                 USING  HEADDATA-MATERIAL
+                                        LS_ISC_EXT_UEBERGEBEN "IS2ERP
+                                        HEADDATA-IND_SECTOR
+                                        HEADDATA-MATL_TYPE
+                                        H_PSTAT.
+
+  IF BAPI_ERROR IS INITIAL.
+
+* note 602267
+    IF NOT FLAG_CAD_CALL IS INITIAL.
+      CALL_MODE2 = CALL_MODE2_CAD.
+    ELSE.
+      CLEAR CALL_MODE2.
+    ENDIF.
+
+    CALL FUNCTION 'MATERIAL_MAINTAIN_DARK'
+       EXPORTING
+          FLAG_MUSS_PRUEFEN         = 'X'
+          SPERRMODUS                = 'E'
+          MAX_ERRORS                =  0
+          P_KZ_NO_WARN              = 'N'
+          KZ_PRF                    =  HEADDATA-INP_FLD_CHECK
+          KZ_VERW                   = 'X'
+          KZ_AEND                   = 'X'
+          KZ_DISPO                  = 'X'
+*         KZ_TEST                   = ' '
+*         NO_DATABASE_UPDATE        = ' '
+          CALL_MODE                 =  CALL_MODE_BAPI
+          CALL_MODE2                = CALL_MODE2
+*         USER                      = SY-UNAME
+*         SUPPRESS_ARRAY_READ       = ' '
+          FLG_MASS                  = FLAG_ONLINE
+          IV_CHANGE_DOC_TCODE       = '(BAPI)'             "note 1050255
+*    IMPORTING
+*         MATNR_LAST                =
+*         NUMBER_ERRORS_TRANSACTION =
+     TABLES
+          AMARA_UEB                 =  TMARA_UEB
+          AMAKT_UEB                 =  TMAKT_UEB
+          AMARC_UEB                 =  TMARC_UEB
+          AMARD_UEB                 =  TMARD_UEB
+          AMFHM_UEB                 =  TMFHM_UEB
+          AMARM_UEB                 =  TMARM_UEB
+          AMEA1_UEB                 =  TMEAN_UEB
+          AMBEW_UEB                 =  TMBEW_UEB
+          ASTEU_UEB                 =  TSTEU_UEB
+          ASTMM_UEB                 =  TSTMM_UEB
+          AMLGN_UEB                 =  TMLGN_UEB
+          AMLGT_UEB                 =  TMLGT_UEB
+          AMPGD_UEB                 =  TMPGD_UEB
+          AMPOP_UEB                 =  TMPOP_UEB
+*         AMVEG_UEB                 =
+*         AMVEU_UEB                 =
+          AMVKE_UEB                 =  TMVKE_UEB
+          ALTX1_UEB                 =  TMLTX_UEB
+*         AMPRW_UEB                 =
+          AMFIELDRES                =  TMFIELDRES
+          AMERRDAT                  =  TMERRDAT
+     EXCEPTIONS
+          KSTATUS_EMPTY             =  1
+          TKSTATUS_EMPTY            =  2
+          T130M_ERROR               =  3
+          INTERNAL_ERROR            =  4
+          TOO_MANY_ERRORS           =  5
+          UPDATE_ERROR              =  6
+          ERROR_MESSAGE             =  8
+          OTHERS                    =  7.
+  ELSE.
+    CLEAR SY-SUBRC.
+  ENDIF.
+ENDENHANCEMENT.
+ENHANCEMENT 7  DIMP_GENERAL_SAPL1001UEB.    "active version
+* IS2ERP: Attention: In the following part there are many nested modifications
+*         belonging to MGV_MATNR_LAMA, /SAPMP/MATMA_DRUM and /NFM/MAIN. Because there
+*         is currently no technical solution to handle this, I decided to assign the whole
+*         part to switch DIMP_GENERAL. (D022867)
+
+  if bapi_error is initial.   "IS2ERP --- MGV_MATNR_LAMA
+
+  TRANSLATE HEADDATA-MATERIAL TO UPPER CASE.   "#EC TRANSLANG
+* CLEAR BAPI_ERROR.     "IS2ERP --- MGV_MATNR_LAMA
+
+  IF HEADDATA-MATERIAL = SPACE.
+    CLEAR TMERRDAT.
+    SY-MSGID = MESSAGE_ID_M3.
+    SY-MSGTY = MESSAGE_ERROR.
+    SY-MSGNO = '262'.
+    BAPI_ERROR = 'X'.
+  ENDIF.
+
+  PERFORM PSTAT_FUELLEN USING    HEADDATA
+                        CHANGING H_PSTAT.
+
+  PERFORM MARA_UEBERGEBEN USING HEADDATA-MATERIAL
+                                HEADDATA-IND_SECTOR
+                                HEADDATA-MATL_TYPE
+                                CLIENTDATA
+                                CLIENTDATAX
+                                H_PSTAT.
+
+  PERFORM MAKT_UEBERGEBEN TABLES MATERIALDESCRIPTION
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MARC_UEBERGEBEN USING HEADDATA-MATERIAL
+                                PLANTDATA
+                                PLANTDATAX.
+* begin of IS2ERP --- /SAPMP/MATMA_DRUM
+* IS-MP - C5007732
+* SPAU FOR DIMP: if interface of this function module has changed,
+*                adapt
+*                INTERFACE and  CODE of function module
+*                '/SAPMP/BAPI_MATERIAL_SAVEDATA'
+*                as well as
+*                PROGRAM and PARAMETERS of method 'SaveData'
+*                of business objecttype 'IsMpStandardMaterial'
+*                (/SAPMP/STM) in business object repository
+* set IS-MP client data
+  call function '/SAPMP/1001UEB_SET_CLD_PLD'
+    changing
+      ch_mara_ueb             = tmara_ueb
+      ch_mara_ueb_t           = tmara_ueb[]
+      ch_mfieldres            = tmfieldres[]
+      ch_bapi_error           = bapi_error.
+* end of IS2ERP --- /SAPMP/MATMA_DRUM
+* begin of IS2ERP --- /NFM/MAIN
+* /NFM/ processing - C5007732
+* transfer structural weights and charge weights on plant level
+  call function '/NFM/1001UEB_TRANSFER_PLANT'
+    exporting
+      im_material               = headdata-material
+      im_transcount             = init_tranc
+    tables
+      t_structuralweights       = nfmstructuralweights
+      t_structuralweightsx      = nfmstructuralweightsx
+      t_chargeweights           = nfmchargeweights
+      t_chargeweightsx          = nfmchargeweightsx
+      t_mfieldres               = tmfieldres
+    changing
+      ch_delind                 = d_ind
+      ch_bapi_error             = bapi_error.
+* end of IS2ERP --- /NFM/MAIN
+
+  PERFORM MPOP_UEBERGEBEN USING HEADDATA-MATERIAL
+                                FORECASTPARAMETERS
+                                FORECASTPARAMETERSX.
+
+  PERFORM MPGD_UEBERGEBEN USING HEADDATA-MATERIAL
+                                PLANNINGDATA
+                                PLANNINGDATAX.
+
+  PERFORM MARD_UEBERGEBEN USING HEADDATA-MATERIAL
+                                STORAGELOCATIONDATA
+                                STORAGELOCATIONDATAX.
+
+  PERFORM MARM_UEBERGEBEN TABLES UNITSOFMEASURE
+                                 UNITSOFMEASUREX
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MEAN_UEBERGEBEN TABLES INTERNATIONALARTNOS
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MLAN_UEBERGEBEN TABLES TAXCLASSIFICATIONS
+                          USING  HEADDATA-MATERIAL.
+
+  PERFORM MBEW_UEBERGEBEN USING HEADDATA-MATERIAL
+                                VALUATIONDATA
+                                VALUATIONDATAX.
+
+  PERFORM MLGN_UEBERGEBEN USING HEADDATA-MATERIAL
+                                WAREHOUSENUMBERDATA
+                                WAREHOUSENUMBERDATAX.
+
+  PERFORM MLGT_UEBERGEBEN USING HEADDATA-MATERIAL
+                                STORAGETYPEDATA
+                                STORAGETYPEDATAX.
+
+  PERFORM MVKE_UEBERGEBEN USING HEADDATA-MATERIAL
+                                SALESDATA
+                                SALESDATAX.
+
+* begin of IS2ERP --- /NFM/MAIN
+* /NFM/ processing
+* transfer charge weights on sales area level
+  if bapi_error is initial.
+    call function '/NFM/1001UEB_TRANSFER_SAREA'
+      exporting
+        im_material               = headdata-material
+        im_transcount             = init_tranc
+      tables
+        t_chargeweights           = nfmchargeweights
+        t_chargeweightsx          = nfmchargeweightsx
+        t_mfieldres               = tmfieldres
+      changing
+        ch_delind                 = d_ind.
+  endif.
+* end of IS2ERP --- /NFM/MAIN
+
+  LS_ISC_MLTX_UEBERGEBEN-PI_MATERIAL_EXTERNAL = HEADDATA-MATERIAL_EXTERNAL.
+  PERFORM MLTX_UEBERGEBEN TABLES MATERIALLONGTEXT
+                          USING  HEADDATA-MATERIAL
+                                 LS_ISC_MLTX_UEBERGEBEN.  "IS2ERP
+  HEADDATA-MATERIAL_EXTERNAL  = LS_ISC_MLTX_UEBERGEBEN-PI_MATERIAL_EXTERNAL.
+
+
+
+  PERFORM MFHM_UEBERGEBEN TABLES PRTDATA
+                                 PRTDATAX
+                          USING  HEADDATA-MATERIAL.
+
+  LS_ISC_EXT_UEBERGEBEN-PI_MATERIAL_EXTERNAL = HEADDATA-MATERIAL_EXTERNAL. "DI914251
+  PERFORM EXTENSIONIN_UEBERGEBEN TABLES EXTENSIONIN
+                                        EXTENSIONINX
+                                 USING  HEADDATA-MATERIAL
+                                        LS_ISC_EXT_UEBERGEBEN              "DI914251
+                                        HEADDATA-IND_SECTOR
+                                        HEADDATA-MATL_TYPE
+                                        H_PSTAT.
+
+  IF BAPI_ERROR IS INITIAL.
+
+* note 602267
+    IF NOT FLAG_CAD_CALL IS INITIAL.
+      CALL_MODE2 = CALL_MODE2_CAD.
+    ELSE.
+      CLEAR CALL_MODE2.
+    ENDIF.
+
+    CALL FUNCTION 'MATERIAL_MAINTAIN_DARK'
+       EXPORTING
+          FLAG_MUSS_PRUEFEN         = 'X'
+          SPERRMODUS                = 'E'
+          MAX_ERRORS                =  0
+          P_KZ_NO_WARN              = 'N'
+          KZ_PRF                    =  HEADDATA-INP_FLD_CHECK
+          KZ_VERW                   = 'X'
+          KZ_AEND                   = 'X'
+          KZ_DISPO                  = 'X'
+*         KZ_TEST                   = ' '
+*         NO_DATABASE_UPDATE        = ' '
+          CALL_MODE                 =  CALL_MODE_BAPI
+          CALL_MODE2                = CALL_MODE2
+*         USER                      = SY-UNAME
+*         SUPPRESS_ARRAY_READ       = ' '
+          FLG_MASS                  = FLAG_ONLINE
+          iv_change_doc_tcode       = '(BAPI)'        "note 1050255&1682898
+*    IMPORTING
+*         MATNR_LAST                =
+*         NUMBER_ERRORS_TRANSACTION =
+     TABLES
+          AMARA_UEB                 =  TMARA_UEB
+          AMAKT_UEB                 =  TMAKT_UEB
+          AMARC_UEB                 =  TMARC_UEB
+          AMARD_UEB                 =  TMARD_UEB
+          AMFHM_UEB                 =  TMFHM_UEB
+          AMARM_UEB                 =  TMARM_UEB
+          AMEA1_UEB                 =  TMEAN_UEB
+          AMBEW_UEB                 =  TMBEW_UEB
+          ASTEU_UEB                 =  TSTEU_UEB
+          ASTMM_UEB                 =  TSTMM_UEB
+          AMLGN_UEB                 =  TMLGN_UEB
+          AMLGT_UEB                 =  TMLGT_UEB
+          AMPGD_UEB                 =  TMPGD_UEB
+          AMPOP_UEB                 =  TMPOP_UEB
+*         AMVEG_UEB                 =
+*         AMVEU_UEB                 =
+          AMVKE_UEB                 =  TMVKE_UEB
+          ALTX1_UEB                 =  TMLTX_UEB
+*         AMPRW_UEB                 =
+          AMFIELDRES                =  TMFIELDRES
+          AMERRDAT                  =  TMERRDAT
+     EXCEPTIONS
+          KSTATUS_EMPTY             =  1
+          TKSTATUS_EMPTY            =  2
+          T130M_ERROR               =  3
+          INTERNAL_ERROR            =  4
+          TOO_MANY_ERRORS           =  5
+          UPDATE_ERROR              =  6
+          ERROR_MESSAGE             =  8
+          OTHERS                    =  7.
+  ELSE.
+    CLEAR SY-SUBRC.
+  ENDIF.
+
+  endif.    "IS2ERP --- MGV_MATNR_LAMA
+ENDENHANCEMENT.
+*$*$-End:   BAPI_MATERIAL_SAVEDATA_25-----------------------------------------------------------$*$*
+
+ENHANCEMENT-POINT BAPI_MATERIAL_SAVEDATA_07 SPOTS ES_SAPL1001UEB.
+
+  IF SY-SUBRC NE 0 OR ( NOT BAPI_ERROR IS INITIAL ).
+*   Schwerwiegender DB-Fehler aufgetreten -> alle DB-Änderungen
+*   zurückrollen, damit kein inkonsistenter DB-Zustand zurückbleibt
+    IF SY-SUBRC NE 0.
+*   Rollback Work can be controlled by caller (never set to avoid data
+*   inconsistencies if caller forgetr to rollback themself)
+      IF NO_ROLLBACK_WORK IS INITIAL.
+       ROLLBACK WORK.
+      ENDIF.
+ENHANCEMENT-POINT BAPI_MATERIAL_SAVEDATA_08 SPOTS ES_SAPL1001UEB.
+    ENDIF.
+
+    TMERRDAT-TRANC = INIT_TRANC.
+    TMERRDAT-MATNR = HEADDATA-MATERIAL.
+    TMERRDAT-MSGTY = MESSAGE_ERROR.
+    TMERRDAT-MSGID = SY-MSGID.
+    TMERRDAT-MSGNO = SY-MSGNO.
+    TMERRDAT-MSGV1 = SY-MSGV1.
+    TMERRDAT-MSGV2 = SY-MSGV2.
+    TMERRDAT-MSGV3 = SY-MSGV3.
+    TMERRDAT-MSGV4 = SY-MSGV4.
+    APPEND TMERRDAT.
+
+ENHANCEMENT-POINT BAPI_MATERIAL_SAVEDATA_09 SPOTS ES_SAPL1001UEB.
+
+  ENDIF.
+
+* note 756137: release all locks of _SCOPE 2 (instead of DEQUEUE_ALL)
+ENHANCEMENT-SECTION     BAPI_MATERIAL_SAVEDATA_10 SPOTS ES_SAPL1001UEB.
+  IF NO_DEQUEUE IS INITIAL.
+    CALL FUNCTION 'MATERIAL_UPDATE_DUMMY' IN UPDATE TASK.
+  ENDIF.
+END-ENHANCEMENT-SECTION.
+
+*Meldungen übergeben, die nicht im MATERIAL_MAINTAIN_DARK auftreten
+*und nicht zu einem Verbuchungsabbruch führen (z.B. MLTX).
+  APPEND LINES OF H_TMERRDAT TO TMERRDAT.
+
+* alle Meldungen aus der tmerrdat an den Aufrufer zurückgeben
+  LOOP AT TMERRDAT.
+*   Kein schwerwiegender Fehler aufgetreten -> messages füllen
+    PERFORM MESSAGES_FUELLEN TABLES   TMERRDAT
+                             CHANGING RETURNMESSAGES.
+
+    APPEND RETURNMESSAGES.
+
+    CHECK RETURN IS INITIAL.
+
+    IF TMERRDAT-MSGTY CA 'EA'.
+      MOVE RETURNMESSAGES TO RETURN.
+    ENDIF.
+
+  ENDLOOP.
+
+  IF SY-SUBRC = 0.
+    IF TMERRDAT-MSGTY CA 'EA'.
+      TMERRDAT-MSGTY = MESSAGE_ERROR.
+
+    ELSE.
+      CLEAR TMERRDAT.
+      TMERRDAT-MSGTY = MESSAGE_SUCC.
+      TMERRDAT-MSGID = MESSAGE_ID_MM.
+      TMERRDAT-MSGNO = '356'.
+      WRITE HEADDATA-MATERIAL TO TMERRDAT-MSGV1.
+      IF 1 = 2.                        "wegen Verwendungsnachweis
+        MESSAGE E356(MM) WITH HEADDATA-MATERIAL.
+      ENDIF.
+    ENDIF.
+
+  ELSE.
+    CLEAR TMERRDAT.
+    TMERRDAT-MSGTY = MESSAGE_SUCC.
+    TMERRDAT-MSGID = MESSAGE_ID_MM.
+    TMERRDAT-MSGNO = '356'.
+    WRITE HEADDATA-MATERIAL TO TMERRDAT-MSGV1.
+  ENDIF.
+
+  IF RETURN IS INITIAL.
+    CALL FUNCTION 'BALW_BAPIRETURN_GET2'
+         EXPORTING
+              TYPE       = TMERRDAT-MSGTY
+              CL         = TMERRDAT-MSGID
+              NUMBER     = TMERRDAT-MSGNO
+              PAR1       = TMERRDAT-MSGV1
+              PAR2       = TMERRDAT-MSGV2
+              PAR3       = TMERRDAT-MSGV3
+              PAR4       = TMERRDAT-MSGV4
+*           LOG_NO     = ' '
+*           LOG_MSG_NO = ' '
+*           PARAMETER  = ' '
+*           ROW        = 0
+*           FIELD      = ' '
+           IMPORTING
+              RETURN     = RETURN
+           EXCEPTIONS
+              OTHERS     = 1.
+  ENDIF.
+
+ENDFUNCTION.
